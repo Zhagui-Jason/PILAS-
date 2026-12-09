@@ -1,20 +1,21 @@
 import { z } from "zod";
-import { claves, hayClaveAmazon, PAIS_AMAZON } from "./config";
+import { claves, hayClaveAmazon, DOMINIO_AMAZON } from "./config";
 import type { Referencia } from "./veredicto";
 
-const URL_BUSQUEDA = "https://api.openwebninja.com/realtime-amazon-data/search";
+// SerpApi, motor de Amazon: https://serpapi.com/amazon-search-api
+const URL_BUSQUEDA = "https://serpapi.com/search.json";
 const MAXIMO_REFERENCIAS = 5;
 
 // Solo los campos que usamos; el resto de la respuesta se ignora.
 const productoSchema = z.object({
-  product_title: z.string(),
-  product_price: z.string().nullish(),
-  currency: z.string().nullish(),
-  product_url: z.string().nullish(),
+  title: z.string(),
+  link: z.string().nullish(),
+  price: z.string().nullish(),
+  extracted_price: z.number().nullish(),
 });
 
 const respuestaSchema = z.object({
-  data: z.object({ products: z.array(z.unknown()) }),
+  organic_results: z.array(z.unknown()).default([]),
 });
 
 // Busca el producto en Amazon y devuelve precios de referencia.
@@ -22,15 +23,18 @@ const respuestaSchema = z.object({
 export async function buscarEnAmazon(termino: string): Promise<Referencia[]> {
   if (!hayClaveAmazon() || !termino.trim()) return [];
   try {
-    const parametros = new URLSearchParams({ query: termino, country: PAIS_AMAZON });
-    const respuesta = await fetch(`${URL_BUSQUEDA}?${parametros}`, {
-      headers: { "x-api-key": claves.amazon },
+    const parametros = new URLSearchParams({
+      engine: "amazon",
+      k: termino,
+      amazon_domain: DOMINIO_AMAZON,
+      api_key: claves.amazon,
     });
+    const respuesta = await fetch(`${URL_BUSQUEDA}?${parametros}`);
     if (!respuesta.ok) return [];
 
     const cuerpo = respuestaSchema.safeParse(await respuesta.json());
     if (!cuerpo.success) return [];
-    return cuerpo.data.data.products
+    return cuerpo.data.organic_results
       .map(aReferencia)
       .filter((r): r is Referencia => r !== null)
       .slice(0, MAXIMO_REFERENCIAS);
@@ -42,13 +46,13 @@ export async function buscarEnAmazon(termino: string): Promise<Referencia[]> {
 function aReferencia(dato: unknown): Referencia | null {
   const producto = productoSchema.safeParse(dato);
   if (!producto.success) return null;
-  const precio = leerPrecio(producto.data.product_price);
-  if (precio === null) return null;
+  const precio = producto.data.extracted_price ?? leerPrecio(producto.data.price);
+  if (!precio || precio <= 0) return null;
   return {
-    titulo: producto.data.product_title,
+    titulo: producto.data.title,
     precio,
-    moneda: producto.data.currency ?? "USD",
-    url: producto.data.product_url ?? undefined,
+    moneda: "USD",
+    url: producto.data.link ?? undefined,
   };
 }
 

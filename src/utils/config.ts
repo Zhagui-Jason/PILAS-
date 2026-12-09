@@ -13,6 +13,6 @@ export function hayClaveAmazon(): boolean {
   return claves.amazon.trim().length > 0;
 }
 
-// Modelo de Gemini y país de la tienda de Amazon que se consulta.
+// Modelo de Gemini y tienda de Amazon que se consulta (amazon.com = Estados Unidos).
 export const MODELO_GEMINI = "gemini-3.8-flash";
-export const PAIS_AMAZON = "US";
+export const DOMINIO_AMAZON = "amazon.com";
