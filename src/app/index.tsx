@@ -1,17 +1,51 @@
-import { Text, View, StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Aviso } from "@/components/Aviso";
+import { Boton } from "@/components/Boton";
+import { CampoTexto } from "@/components/CampoTexto";
+import { Pantalla } from "@/components/Pantalla";
+import { SelectorFoto } from "@/components/SelectorFoto";
+import { useConsultaForm } from "@/hooks/useConsultaForm";
+import { colores } from "@/utils/colores";
+import { hayApiKey } from "@/utils/gemini";
 
-export default function Index() {
+// Pantalla de consulta: foto + precio (producto y tienda opcionales).
+export default function Consulta() {
+  const { control, enviar, fotoEstado, cargando, error } = useConsultaForm();
+
   return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
+    <Pantalla>
+      <View style={estilos.encabezado}>
+        <Text style={estilos.lema}>Ponte Pilas.</Text>
+        <Text style={estilos.subtitulo}>Descubre si el precio que te piden es justo.</Text>
+      </View>
+
+      <SelectorFoto
+        foto={fotoEstado.foto}
+        onTomar={fotoEstado.tomarFoto}
+        onElegir={fotoEstado.elegirDeGaleria}
+        onQuitar={fotoEstado.quitarFoto}
+      />
+
+      <CampoTexto
+        control={control}
+        nombre="precio"
+        etiqueta="Precio que te piden (USD)"
+        placeholder="Ej. 25.50"
+        teclado="decimal-pad"
+      />
+      <CampoTexto control={control} nombre="producto" etiqueta="Producto (opcional)" placeholder="Ej. Audífonos inalámbricos" />
+      <CampoTexto control={control} nombre="tienda" etiqueta="Tienda (opcional)" placeholder="Ej. Tienda del centro" />
+
+      {error && <Aviso texto={error} tipo="alerta" />}
+      {!hayApiKey() && <Aviso texto="Modo de prueba: los resultados son datos de ejemplo." />}
+
+      <Boton texto="Analizar precio" onPress={enviar} cargando={cargando} />
+    </Pantalla>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+const estilos = StyleSheet.create({
+  encabezado: { gap: 4 },
+  lema: { fontSize: 32, fontWeight: "800", color: colores.tinta },
+  subtitulo: { fontSize: 17, color: colores.tinta },
 });
