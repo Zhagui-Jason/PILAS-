@@ -6,7 +6,7 @@ import { Pantalla } from "@/components/Pantalla";
 import { SelectorFoto } from "@/components/SelectorFoto";
 import { useConsultaForm } from "@/hooks/useConsultaForm";
 import { colores } from "@/utils/colores";
-import { hayApiKey } from "@/utils/gemini";
+import { hayClaveGemini } from "@/utils/config";
 
 // Pantalla de consulta: foto + precio (producto y tienda opcionales).
 export default function Consulta() {
@@ -37,7 +37,7 @@ export default function Consulta() {
       <CampoTexto control={control} nombre="tienda" etiqueta="Tienda (opcional)" placeholder="Ej. Tienda del centro" />
 
       {error && <Aviso texto={error} tipo="alerta" />}
-      {!hayApiKey() && <Aviso texto="Modo de prueba: los resultados son datos de ejemplo." />}
+      {!hayClaveGemini() && <Aviso texto="Modo de prueba: los resultados son datos de ejemplo." />}
 
       <Boton texto="Analizar precio" onPress={enviar} cargando={cargando} />
     </Pantalla>

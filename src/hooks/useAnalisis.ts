@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Consulta } from "@/utils/consulta";
-import { analizarPrecio } from "@/utils/gemini";
+import { analizarPrecio } from "@/utils/analisis";
 import type { Veredicto } from "@/utils/veredicto";
 
 // Llama al análisis y guarda el estado de carga y de error.

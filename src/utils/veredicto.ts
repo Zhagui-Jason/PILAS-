@@ -4,6 +4,14 @@ import { z } from "zod";
 // Cambiarlo requiere avisar al equipo.
 export const nivelesPrecio = ["buen_precio", "precio_justo", "caro", "sospechoso"] as const;
 
+// Precio real encontrado en Amazon (lo agrega la app, no la IA).
+export const referenciaSchema = z.object({
+  titulo: z.string(),
+  precio: z.number().positive(),
+  moneda: z.string(),
+  url: z.string().optional(),
+});
+
 export const veredictoSchema = z.object({
   producto: z.string().min(1),
   nivel: z.enum(nivelesPrecio),
@@ -17,9 +25,11 @@ export const veredictoSchema = z.object({
   senales: z.array(z.string()),
   alternativas: z.array(z.string()),
   consejo: z.string().min(1),
+  referencias: z.array(referenciaSchema).default([]),
 });
 
 export type Veredicto = z.infer<typeof veredictoSchema>;
+export type Referencia = z.infer<typeof referenciaSchema>;
 export type NivelPrecio = Veredicto["nivel"];
 export type Confianza = Veredicto["confianza"];
 

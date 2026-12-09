@@ -1,36 +1,19 @@
-import type { Consulta } from "./consulta";
-import { veredictoDePrueba } from "./mock";
-import { armarPrompt } from "./prompt";
-import { validarVeredicto, type Veredicto } from "./veredicto";
+import { z } from "zod";
+import { claves, MODELO_GEMINI } from "./config";
+import type { Foto } from "./consulta";
 
-// Modelo y endpoint de Gemini (Google AI Studio).
-const MODELO = "gemini-3.8-flash";
 const URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// La API key se configurará después. Mientras no exista, se usa el mock.
-const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? "";
-
-export function hayApiKey(): boolean {
-  return API_KEY.length > 0;
-}
-
-// Punto de entrada del análisis: usa Gemini si hay clave, si no, datos de prueba.
-export async function analizarPrecio(consulta: Consulta): Promise<Veredicto> {
-  if (!hayApiKey()) return veredictoDePrueba(consulta);
-  return pedirAGemini(consulta);
-}
-
-async function pedirAGemini(consulta: Consulta): Promise<Veredicto> {
-  const partes: object[] = [{ text: armarPrompt(consulta) }];
-  if (consulta.foto) {
-    partes.push({
-      inline_data: { mime_type: consulta.foto.mimeType, data: consulta.foto.base64 },
-    });
+// Envía un prompt (y opcionalmente una foto) a Gemini y devuelve el JSON que responde.
+export async function pedirJsonAGemini(prompt: string, foto?: Foto): Promise<unknown> {
+  const partes: object[] = [{ text: prompt }];
+  if (foto) {
+    partes.push({ inline_data: { mime_type: foto.mimeType, data: foto.base64 } });
   }
 
-  const respuesta = await fetch(`${URL_BASE}/${MODELO}:generateContent`, {
+  const respuesta = await fetch(`${URL_BASE}/${MODELO_GEMINI}:generateContent`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": claves.gemini },
     body: JSON.stringify({
       contents: [{ parts: partes }],
       generationConfig: { responseMimeType: "application/json" },
@@ -38,13 +21,32 @@ async function pedirAGemini(consulta: Consulta): Promise<Veredicto> {
   });
 
   if (!respuesta.ok) {
-    throw new Error(`Gemini respondió con un error (${respuesta.status}).`);
+    throw new Error(mensajeDeError(respuesta.status));
   }
 
   const cuerpo = await respuesta.json();
   const texto: unknown = cuerpo?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (typeof texto !== "string") {
-    throw new Error("Gemini no devolvió un veredicto.");
+    throw new Error("Gemini no devolvió una respuesta.");
   }
-  return validarVeredicto(JSON.parse(texto));
+  try {
+    return JSON.parse(texto);
+  } catch {
+    throw new Error("Gemini respondió en un formato que no entendemos.");
+  }
+}
+
+const identificacionSchema = z.object({ busqueda: z.string() });
+
+// Pide a Gemini solo el nombre del producto de la foto, para buscarlo en Amazon.
+export async function identificarProducto(prompt: string, foto: Foto): Promise<string> {
+  const datos = identificacionSchema.safeParse(await pedirJsonAGemini(prompt, foto));
+  return datos.success ? datos.data.busqueda : "";
+}
+
+function mensajeDeError(estado: number): string {
+  if (estado === 400 || estado === 403) return "La API key de Gemini no es válida. Revisa tu archivo .env.";
+  if (estado === 404) return "El modelo de Gemini no existe. Revisa MODELO_GEMINI en utils/config.ts.";
+  if (estado === 429) return "Se acabó el límite de Gemini por ahora. Intenta en un minuto.";
+  return `Gemini respondió con un error (${estado}).`;
 }

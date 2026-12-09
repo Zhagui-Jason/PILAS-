@@ -3,6 +3,7 @@ import { StyleSheet, Text } from "react-native";
 import { Aviso } from "@/components/Aviso";
 import { Boton } from "@/components/Boton";
 import { Pantalla } from "@/components/Pantalla";
+import { ReferenciasAmazon } from "@/components/ReferenciasAmazon";
 import { Semaforo } from "@/components/Semaforo";
 import { ListaTexto, Tarjeta } from "@/components/Tarjeta";
 import { colores } from "@/utils/colores";
@@ -33,6 +34,10 @@ export default function Resultado() {
           {formatearPrecio(rango.minimo, rango.moneda)} – {formatearPrecio(rango.maximo, rango.moneda)}
         </Text>
         <Text style={estilos.texto}>{textoConfianza[veredicto.confianza]}</Text>
+      </Tarjeta>
+
+      <Tarjeta titulo="Precios en Amazon">
+        <ReferenciasAmazon referencias={veredicto.referencias} />
       </Tarjeta>
 
       <Tarjeta titulo="Señales de engaño">

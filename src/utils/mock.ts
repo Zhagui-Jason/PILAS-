@@ -25,6 +25,7 @@ export async function veredictoDePrueba(consulta: Consulta): Promise<Veredicto> 
           : [],
     alternativas: ["Compara en 2 o 3 tiendas antes de pagar.", "Busca la versión genérica."],
     consejo: "Estos son datos de prueba: todavía no hay API key de Gemini.",
+    referencias: [],
   };
 }
 
